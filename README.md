@@ -1,6 +1,62 @@
-# Crawl4AI Claude Skill
+# Crawl4AI MCP Server
 
-A comprehensive Claude skill for web crawling and data extraction using Crawl4AI. This skill enables Claude to scrape websites, extract structured data, handle JavaScript-heavy pages, crawl multiple URLs, and build automated web data pipelines.
+A fully functioning [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that exposes [Crawl4AI](https://crawl4ai.com) web crawling capabilities as structured tools. Connect it to Claude Desktop, Claude Code, or any MCP-compatible client to give your AI assistant the ability to crawl the web.
+
+## MCP Tools
+
+| Tool | Description |
+|------|-------------|
+| `crawl_url` | Crawl a single URL → returns title, markdown, and links |
+| `crawl_batch` | Crawl multiple URLs concurrently |
+| `extract_data` | Extract structured data via a CSS schema (LLM-free) |
+| `generate_markdown` | Return filtered, LLM-friendly markdown (pruning or BM25) |
+
+## Quick Start (MCP)
+
+### 1. Install dependencies
+
+```bash
+git clone https://github.com/brettdavies/crawl4ai-skill.git
+cd crawl4ai-skill
+
+pip install mcp crawl4ai
+crawl4ai-setup        # installs Playwright browsers
+```
+
+### 2. Configure Claude Desktop
+
+Add the following to your Claude Desktop configuration file:
+
+**macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
+**Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+
+```json
+{
+  "mcpServers": {
+    "crawl4ai": {
+      "command": "python",
+      "args": ["-m", "crawl4ai_mcp.server"],
+      "cwd": "/path/to/crawl4ai-skill"
+    }
+  }
+}
+```
+
+Replace `/path/to/crawl4ai-skill` with the absolute path to this repository.
+
+### 3. Restart Claude Desktop
+
+The **crawl4ai** server will appear in the MCP tools panel. You can now ask Claude to crawl pages, extract data, or generate markdown from any URL.
+
+### 4. Run the server directly (testing)
+
+```bash
+python -m crawl4ai_mcp.server
+```
+
+The server communicates over stdio (standard MCP transport).
+
+---
 
 ## Features
 
@@ -12,9 +68,9 @@ A comprehensive Claude skill for web crawling and data extraction using Crawl4AI
 - **Batch Processing**: Concurrent multi-URL crawling
 - **CLI & SDK**: Both command-line interface and Python SDK support
 
-## Installation
+## Installation (Skill / ZIP)
 
-### Method 1: Import as ZIP (Recommended for Claude Desktop)
+### Import as ZIP (Claude Desktop Skill)
 
 1. Download or clone this repository
 2. Create a ZIP file of the `crawl4ai` directory:
@@ -27,7 +83,7 @@ A comprehensive Claude skill for web crawling and data extraction using Crawl4AI
 3. In Claude Desktop, go to Settings → Developer → Import Skill
 4. Select the `crawl4ai.zip` file
 
-### Method 2: Git Clone
+### Git Clone
 
 ```bash
 git clone https://github.com/brettdavies/crawl4ai-skill.git
@@ -35,6 +91,57 @@ cd crawl4ai-skill
 ```
 
 Then add the skill directory to Claude's skills folder or import via Claude Desktop.
+
+## MCP Tool Examples
+
+### crawl_url
+
+```json
+{
+  "url": "https://example.com",
+  "headless": true,
+  "word_count_threshold": 10
+}
+```
+
+Response includes `title`, `markdown`, and `links` (internal + external).
+
+### crawl_batch
+
+```json
+{
+  "urls": ["https://example.com", "https://example.org"],
+  "max_concurrent": 3
+}
+```
+
+### extract_data (CSS schema)
+
+```json
+{
+  "url": "https://news.ycombinator.com",
+  "schema": {
+    "name": "HN Stories",
+    "baseSelector": ".athing",
+    "fields": [
+      { "name": "title", "selector": ".titleline > a", "type": "text" },
+      { "name": "link",  "selector": ".titleline > a", "type": "attribute", "attribute": "href" }
+    ]
+  }
+}
+```
+
+### generate_markdown (BM25 filtered)
+
+```json
+{
+  "url": "https://docs.python.org/3/library/asyncio.html",
+  "filter_type": "bm25",
+  "query": "event loop"
+}
+```
+
+---
 
 ## Prerequisites
 
